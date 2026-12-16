@@ -1,0 +1,113 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DM-tv · Player</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+html,body,#film,body>div,iframe{margin:0;border:0;background:#000;width:100%!important;height:100%!important;padding:0!important;overflow:hidden}
+main{height:100%;display:grid;place-content:center;background:radial-gradient(ellipse at top left,#18344a,#080e18 75%);color:#fafcff;font:18px/1.5 system-ui;padding:0 8vw}h1{font-size:clamp(32px,6vw,64px);letter-spacing:-.04em;margin:10px 0}strong{color:#8df5da;letter-spacing:.16em;font-size:14px}p{color:#c2ceda;max-width:35em;margin:0}
+</style></head><body><main id="intro"><strong>▶ &nbsp; DM-tv &nbsp; / &nbsp; 11</strong><h1>Player page is online</h1><p>Open DM-tv on your Samsung TV and choose a video. This page loads the Dailymotion player inside the app.</p></main>
+<div id="film"></div><script>
+(function(){
+'use strict';
+var id=location.hash.slice(1),p,ended=false,started=false,resume=0,configured=false,quality='default',lastTime=-1;
+if(!/^[a-z0-9]+$/i.test(id)||parent===window)return;
+document.getElementById('intro').style.display='none';
+function emit(type,msg){parent.postMessage({dm7:type,value:msg},'*');}
+function fail(e){emit('error',String(e&&(e.playerError&&e.playerError.code||e.code||e.message)||'Playback rejected').slice(0,110));}
+function options(s){return ['default'].concat((s.videoQualitiesList||[]).map(String).filter(function(x){return /^\d{3,4}$/.test(x);}));}
+function setQ(q){
+ return Promise.resolve(p.setQuality(q)).then(function(){quality=q;emit('quality',q);}).catch(function(){emit('info','Quality unavailable');});
+}
+var speeds=[0.25,0.5,0.75,1,1.25,1.5,1.75,2],fit='fit',settingsApplied=false,prefs={},busy=false;
+function langs(s){return (s.videoSubtitlesList||[]).filter(function(x){return typeof x==='string'&&x.length<26;});}
+function summary(s){
+ emit('state9',{speeds:speeds,speed:s.playerPlaybackSpeed||1,tracks:langs(s),cc:s.videoSubtitles||'',quality:quality,qualities:options(s),fit:fit,playing:s.playerIsPlaying,time:s.videoTime||0,duration:s.videoDuration||0});
+}
+function delay(){return new Promise(function(resolve){setTimeout(resolve,450);});}
+function captions(lang){
+ var choices=lang?[lang]:['',null,false,'off'];
+ function attempt(){
+  if(!choices.length)throw new Error('Subtitles could not be changed');
+  var value=choices.shift();
+  return Promise.resolve().then(function(){return p.setSubtitles(value);}).then(delay).then(function(){return p.getState();}).then(function(s){
+   if(lang?s.videoSubtitles===lang:!s.videoSubtitles||s.videoSubtitles==='off'||s.videoSubtitles==='none')return;
+   return attempt();
+  },function(){return attempt();});
+ }
+ return attempt();
+}
+function update(a,v,s){
+ if(a==='speed'&&speeds.indexOf(v)>=0)return p.setPlaybackSpeed(v);
+ if(a==='cc'&&(v===''||langs(s).indexOf(v)>=0))return captions(v);
+ if(a==='quality'&&options(s).indexOf(v)>=0)return Promise.resolve(p.setQuality(v)).then(function(){quality=v;emit('quality',v);});
+ if(a==='fit'&&(v==='fit'||v==='fill'))return Promise.resolve(p.setScaleMode(v)).then(function(){fit=v;});
+ if(a==='seek'&&typeof v==='number')return p.seek(Math.min(s.videoDuration||Infinity,Math.max(0,v)));
+ throw new Error('Unavailable');
+}
+function applyPrefs(s){
+ if(settingsApplied||!s.videoDuration||!s.playerIsPlaying||s.playerIsPlayingAd)return;
+ settingsApplied=true;
+ ['speed','fit','cc'].forEach(function(a){
+ if(prefs[a]===undefined||a==='cc'&&(!langs(s).length||prefs.cc===(s.videoSubtitles||'')))return;
+ Promise.resolve().then(function(){return update(a,prefs[a],s);}).catch(function(){});
+ });
+}
+function command(m){
+ if(m.action==='state'){p.getState().then(summary).catch(function(){});return;}
+ if(busy)return emit('info','Please wait…');
+ busy=true;
+ Promise.resolve().then(function(){return p.getState();}).then(function(s){return update(m.action,m.value,s);}).then(function(){
+ emit('applied',{action:m.action,value:m.value});
+ }).catch(function(){emit('info','Control unavailable for this video');}).then(function(){busy=false;return p.getState();}).then(summary).catch(function(){});
+}
+
+function sample(){
+ if(!p||ended)return;
+ p.getState().then(function(s){
+ if(ended||s.videoId&&s.videoId!==id||s.playerIsPlayingAd||!s.videoDuration||!configured)return;
+ applyPrefs(s);summary(s);var t=Math.floor(s.videoTime||0),d=Math.floor(s.videoDuration);
+ if(!started){
+  if(!s.playerIsPlaying&&t===0)return;
+  started=true;
+  if(quality!=='default'&&options(s).indexOf(quality)>0)setQ(quality);
+  if(resume>4&&resume<d-10){var at=resume;resume=0;return Promise.resolve(p.seek(at)).then(function(){emit('info','Resumed at '+clock(at));});}
+ }
+ if(t!==lastTime){lastTime=t;emit('progress',{time:t,duration:d});}
+ }).catch(function(){});
+}
+function clock(t){return Math.floor(t/60)+':'+('0'+Math.floor(t%60)).slice(-2);}
+window.addEventListener('message',function(e){
+ if(e.source!==parent||!p||!e.data)return;
+ if(e.data.action){command(e.data);return;}
+ var k=e.data.key;
+ if(e.data.init&&!configured){prefs=e.data.prefs||{};resume=Number(e.data.resume)||0;quality=String(e.data.quality||'default');configured=true;sample();return;}
+ if(typeof k!=='number')return;
+ p.getState().then(function(s){
+ var t=s.videoTime||0,d=s.videoDuration||0;
+ if(k===38){
+  var list=options(s);if(list.length<2)return emit('info',clock(t)+' / '+clock(d)+' · Quality Auto only');
+  return setQ(list[(list.indexOf(quality)+1)%list.length]);}
+ if(k===40)return emit('info',clock(t)+' / '+clock(d)+' · '+(s.videoQuality||'Auto'));
+ if(k===37||k===39||k===412||k===417){
+ t=Math.max(0,Math.min(d||Infinity,t+((k===37||k===412)?-10:10)));
+ emit('info',clock(t));return p.seek(t);}
+ if([13,19,415,10252].indexOf(k)<0)return;
+ var pause=k===19||(k!==415&&s.playerIsPlaying);
+ emit('info',pause?'Paused':'Play');return pause?p.pause():p.play();
+ }).catch(function(){emit('info','Control unavailable');});
+});
+var script=document.createElement('script');
+script.src='https://geo.dailymotion.com/libs/player/x8lr5.js';
+script.onerror=function(){fail({message:'SDK download failed'});};
+script.onload=function(){
+ try{dailymotion.createPlayer('film',{video:id,referrerPolicy:'strict-origin-when-cross-origin',params:{autostart:'on'}}).then(function(player){
+ p=player;
+ if(p.on&&dailymotion.events){
+ p.on(dailymotion.events.PLAYER_ERROR,fail);
+ p.on(dailymotion.events.VIDEO_END,function(){if(!ended){ended=true;emit('end',id);}});
+ }
+ emit('ready',id);emit('v8',id);emit('v9',id);setInterval(sample,2000);
+ }).catch(fail);}catch(e){fail(e);}
+};
+document.head.appendChild(script);
+}());
+</script></body></html>
