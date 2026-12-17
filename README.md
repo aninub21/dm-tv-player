@@ -1,13 +1,74 @@
-# DM-tv for Samsung Tizen
+<p align="center">
+  <img src="app/tv/icon.png" width="94" height="94" alt="DM-tv app icon">
+</p>
+<h1 align="center">DM-tv</h1>
+<p align="center">Browse Dailymotion on Samsung Tizen TVs, find a series, and pick up where you left off with your remote.</p>
+<p align="center">
+  <a href="https://github.com/aninub21/dm-tv-player/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/aninub21/dm-tv-player?style=flat-square&amp;color=ff3155"></a>
+  <a href="https://github.com/aninub21/dm-tv-player/actions/workflows/dm-tv-release.yml"><img alt="Publish DM-tv" src="https://github.com/aninub21/dm-tv-player/actions/workflows/dm-tv-release.yml/badge.svg"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/aninub21/dm-tv-player/releases/latest"><strong>Download for Samsung TV</strong></a> ·
+  <a href="docs/TV-GUIDE.md">TV guide</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a> ·
+  <a href="https://github.com/aninub21/dm-tv-player/issues/new/choose">Report an issue</a>
+</p>
 
-[Latest release](https://github.com/aninub21/dm-tv-player/releases/latest) · [All releases](https://github.com/aninub21/dm-tv-player/releases) · [TV guide](app/README.txt)
+DM-tv is an independent, unofficial Tizen web app. It uses Dailymotion's public catalog and embedded player. You can browse public videos without signing in or running a server on your phone.
 
-Download the unsigned WGT and sign it with your Samsung TV certificate profile. Use the same author certificate for in-place updates. The ZIP includes the WGT, TV source, tests and optional hosting tools.
+## Install or update
 
-This unofficial client uses Dailymotion. Playback and available videos depend on the provider and device. The root index.html is the hosted player bridge used by installed clients.
+1. Open the [latest release](https://github.com/aninub21/dm-tv-player/releases/latest) and expand **Assets**. Choose the file ending in **`-unsigned.wgt`** for the TV. The versioned ZIP also includes the source, tests and optional hosting tools.
+2. Enable Developer Mode and [connect your TV](https://developer.samsung.com/smarttv/develop/getting-started/using-sdk/tv-device.html). Create a [Samsung certificate profile](https://developer.samsung.com/smarttv/develop/tools/additional-tools/vscode/creating-certificates.html) for your TV.
+3. Sign the widget with that profile and install it using your Tizen deployment tool. For updates, reuse the **same author certificate** and keep a backup of your previous installer.
+4. Launch **DM-tv** on the TV. Leave **Settings → Player host** on **GitHub Pages** for normal playback.
 
-## Publishing an update
+> The WGT is an unsigned development package. The [hosted player](https://aninub21.github.io/dm-tv-player/) is a component the installed app loads during playback. Opening that URL alone won't show the TV interface.
 
-Update the source under app, write app/RELEASE.md and increment the widget version in app/tv/config.xml in the same push to main. GitHub Actions runs the JavaScript checks, packages the app and publishes a GitHub Release with a WGT, ZIP and SHA256SUMS.txt. Use a new version for every release. Keep signing keys and account data off GitHub.
+## Find a show and watch it
 
-For local packaging, run python3 build-release.py from app. Generated files go to app/dist.
+Search for **hum tv** or enter **@humtv** and choose **Done** to open the channel directly. Move right from **Uploads** to **Series**. Choose a show, then pick an episode or select **Play all**. DM-tv groups numbered uploads as the scan runs and flags missing episode numbers.
+
+| What you want to do | Where to go |
+| --- | --- |
+| Discover videos | Browse Home shelves or open **Categories** for music, sports, news, dramas and more. |
+| Find a channel | Live search prioritizes verified profiles. Hold **OK** on any video card to visit its uploader. |
+| Change the order | Choose **Sort by** next to Categories. Separate preferences cover search, channels, episodes and your library. |
+| Resume later | **Continue watching**, **History** and **My List** are stored on the TV. |
+| Adjust playback | Choose speed, picture fit, captions, repeat or a preferred quality up to 2160p where available. |
+| Customize the TV experience | Set preview behavior, animation, keyboard, next-episode countdown and a sleep timer in **Settings**. |
+
+## Remote controls
+
+| Button | While browsing | While watching |
+| --- | --- | --- |
+| **OK** | Open the selected item | Play or pause |
+| **← / →** | Move across cards or tabs | Jump 10 seconds back or forward |
+| **↑** | Move up a row | Open playback settings |
+| **↓** | Move down a row | Show controls, then suggestions |
+| **Back / Return** | Go back. Home asks before exiting. | Close settings or description first, otherwise return directly to browsing |
+
+## Playback and privacy
+
+- **Quality starts at 480p?** The player can report more resolutions after startup. Open **↑ → Quality → Reload qualities** if the list stays incomplete. See the [playback guide](docs/TV-GUIDE.md#quality-and-resume) for resume errors and playback stats.
+- **Missing videos?** Availability depends on the uploader, region, embedding permissions and device. DM-tv cannot guarantee a complete catalog or 4K playback.
+- **Local data** includes history, resume positions, saved videos, preferences and cached series. Searches and playback still make network requests to Dailymotion and the configured player host.
+- **QR pairing** requires a separately configured HTTPS service. The public player page provides no account service. See [optional hosting](docs/TV-GUIDE.md#optional-hosting).
+
+## Build from source
+
+Use Python 3.9 or newer. The packager uses the standard library.
+
+```sh
+git clone https://github.com/aninub21/dm-tv-player.git
+cd dm-tv-player/app
+python3 build-release.py
+```
+
+Find the unsigned WGT, ZIP and SHA-256 checksums in `app/dist/`. See [Contributing](CONTRIBUTING.md) for the test commands, source layout and release process.
+
+## Project status
+
+See [release history](https://github.com/aninub21/dm-tv-player/releases) for changes and [open issues](https://github.com/aninub21/dm-tv-player/issues) for reports. Automated checks simulate remote input and player events. Hardware compatibility varies by TV model and firmware.
+
+DM-tv is unaffiliated with Samsung and Dailymotion. Videos remain the property of their respective rights holders. This repository currently has no open-source license.
