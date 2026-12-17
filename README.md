@@ -10,6 +10,7 @@
 <p align="center">
   <a href="https://github.com/aninub21/dm-tv-player/releases/latest"><strong>Download for Samsung TV</strong></a> ·
   <a href="docs/TV-GUIDE.md">TV guide</a> ·
+  <a href="docs/SELF-HOSTING.md">Self-hosting</a> ·
   <a href="CONTRIBUTING.md">Contribute</a> ·
   <a href="https://github.com/aninub21/dm-tv-player/issues/new/choose">Report an issue</a>
 </p>
@@ -32,6 +33,16 @@ Open the [latest release](https://github.com/aninub21/dm-tv-player/releases/late
 4. Launch **DM-tv** on the TV. Leave **Settings → Player host** on **GitHub Pages** for normal playback.
 
 > The generic signature is shared SDK development material. Verify the release checksums before installing. The [hosted player](https://aninub21.github.io/dm-tv-player/) is a component the installed app loads during playback. Opening that URL alone won't show the TV interface.
+
+## Host your own player
+
+The default host works without a personal server. To use your own copy, extract the release ZIP and publish `player.html` at the root of your site. In **Settings → Player host**, enter only the HTTPS origin and choose **Save player**. For example, test `https://octocat.github.io/player.html` in a browser and save `https://octocat.github.io` on the TV.
+
+- **[GitHub Pages walkthrough](docs/SELF-HOSTING.md#github-pages)** — create a `USERNAME.github.io` site. A regular fork's project path won't fit the v23 custom host field.
+- **[Cloudflare Pages](docs/SELF-HOSTING.md#cloudflare-pages)** or **[your own domain and web server](docs/SELF-HOSTING.md#custom-domain-or-web-server)** — use a dedicated HTTPS hostname.
+- **[Android with Termux](docs/SELF-HOSTING.md#android-with-termux)** or **[computer and Raspberry Pi](docs/SELF-HOSTING.md#computer-or-raspberry-pi)** — run the included LAN server and save just its private IP.
+
+See the [full hosting guide](docs/SELF-HOSTING.md) for setup, testing, updates and switching back. Videos still stream from Dailymotion.
 
 ## Find a show and watch it
 

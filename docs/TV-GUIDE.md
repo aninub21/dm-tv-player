@@ -44,12 +44,14 @@ If the issue repeats, [report it](https://github.com/aninub21/dm-tv-player/issue
 
 ## Optional hosting
 
+Follow the [self-hosting guide](SELF-HOSTING.md) for GitHub Pages, Cloudflare Pages, custom domains, Android and home servers.
+
 If the default player page is unreachable, extract the **versioned release ZIP** on a computer with Python 3. From the folder containing `player.html`, run the following command on a trusted home network.
 
 ```sh
 python3 host.py
 ```
 
-Windows users can also run `Start-TV.cmd`. Leave the process running. On the TV, go to **Settings → Player host → Phone backup**, enter the host's private IPv4 address and select **Save player**. The server listens on port 8787 and serves `/player.html`. Keep it on your LAN. The videos still stream from Dailymotion. Switch back to **GitHub Pages** before stopping the server with Ctrl+C.
+Windows users can also run `Start-TV.cmd`. Leave the process running. On the TV, go to **Settings → Player host**, enter the host's private IPv4 address and select **Save player**. The server listens on port 8787 and serves `/player.html`. Keep it on your LAN. The videos still stream from Dailymotion. Switch back to **GitHub Pages** before stopping the server with Ctrl+C.
 
 **Link phone** is separate. QR pairing requires a trusted HTTPS backend with authorized Dailymotion credentials. The optional [pairing script](../app/pairing.py) reads `PUBLIC_URL`, `DM_CLIENT_ID` and `DM_CLIENT_SECRET` on the server. Keep secrets off GitHub, the TV and the player page. Only link to a server you trust.
