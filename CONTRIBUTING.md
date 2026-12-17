@@ -49,6 +49,10 @@ python3 -m venv .venv
 
 Maintainers update [release notes](app/RELEASE.md), the in-app version label, the bundled [TV instructions](app/README.txt) and the widget version in [config.xml](app/tv/config.xml) together. Check the bridge URL cache version and its tests if the hosted player changed.
 
-A push to `main` changing the manifest or release workflow triggers **Publish DM-tv**. It runs the JavaScript checks, builds the WGT and ZIP, then publishes both with `SHA256SUMS.txt`. An existing release tag fails the job. Use a fresh version for each app release. Documentation-only edits do not need a widget version bump.
+A push to `main` changing the manifest, release workflow or signature verifier triggers **Publish DM-tv**. It runs the JavaScript checks and packages the unsigned WGT and ZIP. A network-isolated container signs a copy with the default Tizen SDK profile. Never put personal signing keys in the image or repository.
+
+[The verifier](.github/verify-wgt.py) compares the widget payload byte for byte and checks both XML signatures and their references with xmlsec1. This checks integrity. It cannot establish Samsung device trust or guarantee installation on a particular TV.
+
+New releases include both widgets, the ZIP and combined SHA-256 checksums. An existing release can receive a missing generic build only if its unsigned WGT matches the rebuilt one exactly. That backfill uses a separate `SHA256SUMS-generic.txt` to preserve previous downloads.
 
 After publishing, verify the [release assets](https://github.com/aninub21/dm-tv-player/releases/latest) and check the Pages deployment if the bridge changed.

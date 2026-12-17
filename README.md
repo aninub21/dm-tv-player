@@ -18,12 +18,20 @@ DM-tv is an independent, unofficial Tizen web app. It uses Dailymotion's public 
 
 ## Install or update
 
-1. Open the [latest release](https://github.com/aninub21/dm-tv-player/releases/latest) and expand **Assets**. Choose the file ending in **`-unsigned.wgt`** for the TV. The versioned ZIP also includes the source, tests and optional hosting tools.
-2. Enable Developer Mode and [connect your TV](https://developer.samsung.com/smarttv/develop/getting-started/using-sdk/tv-device.html). Create a [Samsung certificate profile](https://developer.samsung.com/smarttv/develop/tools/additional-tools/vscode/creating-certificates.html) for your TV.
-3. Sign the widget with that profile and install it using your Tizen deployment tool. For updates, reuse the **same author certificate** and keep a backup of your previous installer.
+Open the [latest release](https://github.com/aninub21/dm-tv-player/releases/latest) and expand **Assets**. Pick one WGT.
+
+| File ending | When to use it |
+| --- | --- |
+| **`-unsigned.wgt`** | Recommended for Apps2Samsung or your own Samsung signing profile. Your installer must sign it. |
+| **`-generic-signed.wgt`** | Experimental build with the Tizen SDK default development profile. Only works on devices that accept generic signing. |
+| **`.zip`** | Source, tests, optional hosting tools and the unsigned widget. |
+
+1. **Updating?** Keep the same author certificate. If you previously signed the app yourself, keep using the unsigned file with your existing profile. Back up your installer before updating.
+2. Enable Developer Mode and [connect your TV](https://developer.samsung.com/smarttv/develop/getting-started/using-sdk/tv-device.html). For device-specific signing, create a [Samsung certificate profile](https://developer.samsung.com/smarttv/develop/tools/additional-tools/vscode/creating-certificates.html) for your TV.
+3. Install the chosen widget with your Tizen deployment tool. If generic signing is rejected, use the unsigned file with your Samsung profile.
 4. Launch **DM-tv** on the TV. Leave **Settings → Player host** on **GitHub Pages** for normal playback.
 
-> The WGT is an unsigned development package. The [hosted player](https://aninub21.github.io/dm-tv-player/) is a component the installed app loads during playback. Opening that URL alone won't show the TV interface.
+> The generic signature is shared SDK development material. Verify the release checksums before installing. The [hosted player](https://aninub21.github.io/dm-tv-player/) is a component the installed app loads during playback. Opening that URL alone won't show the TV interface.
 
 ## Find a show and watch it
 
@@ -65,7 +73,7 @@ cd dm-tv-player/app
 python3 build-release.py
 ```
 
-Find the unsigned WGT, ZIP and SHA-256 checksums in `app/dist/`. See [Contributing](CONTRIBUTING.md) for the test commands, source layout and release process.
+Find the unsigned WGT, ZIP and SHA-256 checksums in `app/dist/`. GitHub Actions adds the generic build separately. See [Contributing](CONTRIBUTING.md) for the test commands, source layout and release process.
 
 ## Project status
 
