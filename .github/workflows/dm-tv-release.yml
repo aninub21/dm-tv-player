@@ -5,35 +5,54 @@ on:
     paths:
       - 'app/tv/config.xml'
       - '.github/workflows/dm-tv-release.yml'
+      - '.github/verify-wgt.py'
   workflow_dispatch:
 
 permissions:
   contents: write
 concurrency:
-  group: dm-tv-release-${{ github.sha }}
+  group: dm-tv-release
   cancel-in-progress: false
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Check for TV source
-        id: check
-        run: |
-          if test -f app/tv/config.xml; then echo "ready=yes" >> "$GITHUB_OUTPUT"; fi
       - name: Test and package the TV app
-        if: steps.check.outputs.ready == 'yes'
         working-directory: app
         run: |
           set -euo pipefail
           node --check tv/app.js
           for suite in test-*.js; do node "$suite"; done
           python3 build-release.py
+      - name: Sign with the default Tizen SDK development profile
+        working-directory: app
+        run: |
+          set -euo pipefail
+          tag="$(cat dist/version)"
+          [[ "$tag" =~ ^v[0-9]+(\.[0-9]+){0,2}$ ]]
+          work="$(mktemp -d)"
+          mkdir "$work/input" "$work/output"
+          unzip -q "dist/DM-tv-$tag-unsigned.wgt" -d "$work/input"
+          chmod 777 "$work/output"
+          docker run --rm --network none --security-opt no-new-privileges \
+            -v "$work/input:/widget:ro" -v "$work/output:/output" \
+            --entrypoint /bin/sh vitalets/tizen-webos-sdk:3.0 \
+            -ec 'cd /tmp && cp -r /widget ./app && tizen package -t wgt -o /output -- /tmp/app'
+          cp "$work"/output/*.wgt "dist/DM-tv-$tag-generic-signed.wgt"
+      - name: Verify both signatures and compare the widget files
+        working-directory: app/dist
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xmlsec1
+          tag="$(cat version)"
+          python3 ../../.github/verify-wgt.py "DM-tv-$tag-unsigned.wgt" "DM-tv-$tag-generic-signed.wgt"
+          sha256sum "DM-tv-$tag-generic-signed.wgt" > SHA256SUMS-generic.txt
       - name: Publish versioned assets
-        if: steps.check.outputs.ready == 'yes'
         working-directory: app/dist
         env:
           GH_TOKEN: ${{ github.token }}
@@ -41,10 +60,21 @@ jobs:
         run: |
           set -euo pipefail
           tag="$(cat version)"
-          [[ "$tag" =~ ^v[0-9]+(\.[0-9]+){0,2}$ ]]
+          generic="DM-tv-$tag-generic-signed.wgt"
           if gh release view "$tag" >/dev/null 2>&1; then
-            echo "::error::Release $tag already exists. Increment the widget version."
-            exit 1
+            # Backfill only when the published unsigned file matches this build.
+            mkdir previous
+            gh release download "$tag" -p "DM-tv-$tag-unsigned.wgt" -D previous
+            cmp "previous/DM-tv-$tag-unsigned.wgt" "DM-tv-$tag-unsigned.wgt"
+            if gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$generic"; then
+              echo "Both packages already published. Use a new version for changes."
+              exit 0
+            fi
+            gh release upload "$tag" "$generic" SHA256SUMS-generic.txt
+          else
+            cat SHA256SUMS-generic.txt >> SHA256SUMS.txt
+            echo >> ../RELEASE.md
+            echo 'Generic SDK signing is experimental. If your TV rejects it, sign the unsigned WGT with your Samsung TV profile.' >> ../RELEASE.md
+            gh release create "$tag" --target "$GITHUB_SHA" --title "DM-tv $tag" --notes-file ../RELEASE.md DM-tv-*.wgt DM-tv-*.zip SHA256SUMS.txt
           fi
-          gh release create "$tag" --target "$GITHUB_SHA" --title "DM-tv $tag" --notes-file ../RELEASE.md DM-tv-*.wgt DM-tv-*.zip SHA256SUMS.txt
           gh release view "$tag" --json url,assets --jq '{url,files:[.assets[].name]}'
