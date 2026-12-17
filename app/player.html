@@ -4,7 +4,7 @@
 <style>
 html,body,#film,body>div,iframe{margin:0;border:0;background:#000;width:100%!important;height:100%!important;padding:0!important;overflow:hidden}
 main{height:100%;display:grid;place-content:center;background:radial-gradient(ellipse at top left,#18344a,#080e18 75%);color:#fafcff;font:18px/1.5 system-ui;padding:0 8vw}h1{font-size:clamp(32px,6vw,64px);letter-spacing:-.04em;margin:10px 0}strong{color:#8df5da;letter-spacing:.16em;font-size:14px}p{color:#c2ceda;max-width:35em;margin:0}
-</style></head><body><main id="intro"><strong>▶ &nbsp; DM-tv &nbsp; / &nbsp; 11</strong><h1>Player page is online</h1><p>Open DM-tv on your Samsung TV and choose a video. This page loads the Dailymotion player inside the app.</p></main>
+</style></head><body><main id="intro"><strong>▶ &nbsp; DM-tv &nbsp; / &nbsp; 23</strong><h1>Player page is online</h1><p>Open DM-tv on your Samsung TV and choose a video. This page loads the Dailymotion player inside the app.</p></main>
 <div id="film"></div><script>
 (function(){
 'use strict';
@@ -13,14 +13,44 @@ if(!/^[a-z0-9]+$/i.test(id)||parent===window)return;
 document.getElementById('intro').style.display='none';
 function emit(type,msg){parent.postMessage({dm7:type,value:msg},'*');}
 function fail(e){emit('error',String(e&&(e.playerError&&e.playerError.code||e.code||e.message)||'Playback rejected').slice(0,110));}
-function options(s){return ['default'].concat((s.videoQualitiesList||[]).map(String).filter(function(x){return /^\d{3,4}$/.test(x);}));}
-function setQ(q){
- return Promise.resolve(p.setQuality(q)).then(function(){quality=q;emit('quality',q);}).catch(function(){emit('info','Quality unavailable');});
+var wanted='default',qualityBusy=false,qAttempts=0,qVersion=0;
+var tries=0,seekTick=0,polling=false,reading=0,stopped=false;
+function options(s){
+ var out=['default'];
+ (s.videoQualitiesList||[]).forEach(function(v){
+  var q=String(v).replace(/p$/i,'');
+  if(/^\d{3,4}$/.test(q)&&out.indexOf(q)<0)out.push(q);
+ });
+ return out;
+}
+function setQ(q,manual){
+ var version=++qVersion;
+ qualityBusy=true;
+ if(manual){wanted='default';qAttempts=0;}
+ return Promise.resolve().then(function(){return p.setQuality(q);}).then(function(){
+  if(version!==qVersion)return;
+  quality=q;qualityBusy=false;
+  if(manual)emit('quality',q);
+ },function(e){
+  if(version!==qVersion)return;
+  qualityBusy=false;
+  if(manual)throw e;
+  if(qAttempts>=3)emit('info','Preferred quality unavailable · Using Auto');
+ });
+}
+function applyQuality(s){
+ if(!s.playerIsPlaying||qualityBusy||busy||wanted==='default'||wanted===quality||qAttempts>=3)return;
+ if(options(s).indexOf(wanted)<0)return;
+ qAttempts++;return setQ(wanted,false);
 }
 var speeds=[0.25,0.5,0.75,1,1.25,1.5,1.75,2],fit='fit',settingsApplied=false,prefs={},busy=false;
 function langs(s){return (s.videoSubtitlesList||[]).filter(function(x){return typeof x==='string'&&x.length<26;});}
 function summary(s){
- emit('state9',{speeds:speeds,speed:s.playerPlaybackSpeed||1,tracks:langs(s),cc:s.videoSubtitles||'',quality:quality,qualities:options(s),fit:fit,playing:s.playerIsPlaying,time:s.videoTime||0,duration:s.videoDuration||0});
+ if(stopped||ended||s.playerIsPlayingAd||s.videoId&&s.videoId!==id)return;
+ var actual=String(s.videoQuality||'').replace(/p$/i,'');
+ if(!/^\d{3,4}$/.test(actual))actual='';
+
+ emit('state9',{speeds:speeds,speed:s.playerPlaybackSpeed||1,tracks:langs(s),cc:s.videoSubtitles||'',quality:quality,actual:actual,qualities:options(s),fit:fit,playing:s.playerIsPlaying,time:s.videoTime||0,duration:s.videoDuration||0});
 }
 function delay(){return new Promise(function(resolve){setTimeout(resolve,450);});}
 function captions(lang){
@@ -38,9 +68,9 @@ function captions(lang){
 function update(a,v,s){
  if(a==='speed'&&speeds.indexOf(v)>=0)return p.setPlaybackSpeed(v);
  if(a==='cc'&&(v===''||langs(s).indexOf(v)>=0))return captions(v);
- if(a==='quality'&&options(s).indexOf(v)>=0)return Promise.resolve(p.setQuality(v)).then(function(){quality=v;emit('quality',v);});
+ if(a==='quality'&&options(s).indexOf(v)>=0)return setQ(v,true);
  if(a==='fit'&&(v==='fit'||v==='fill'))return Promise.resolve(p.setScaleMode(v)).then(function(){fit=v;});
- if(a==='seek'&&typeof v==='number')return p.seek(Math.min(s.videoDuration||Infinity,Math.max(0,v)));
+ if(a==='seek'&&typeof v==='number'){resume=0;return p.seek(Math.min(s.videoDuration||Infinity,Math.max(0,v)));}
  throw new Error('Unavailable');
 }
 function applyPrefs(s){
@@ -61,35 +91,48 @@ function command(m){
 }
 
 function sample(){
- if(!p||ended)return;
- p.getState().then(function(s){
- if(ended||s.videoId&&s.videoId!==id||s.playerIsPlayingAd||!s.videoDuration||!configured)return;
- applyPrefs(s);summary(s);var t=Math.floor(s.videoTime||0),d=Math.floor(s.videoDuration);
- if(!started){
-  if(!s.playerIsPlaying&&t===0)return;
+ if(!p||ended||stopped||!configured||polling)return;
+ polling=true;
+ var ticket=++reading;
+ Promise.resolve().then(function(){return p.getState();}).then(function(s){
+  if(ticket!==reading||ended||stopped||s.videoId&&s.videoId!==id||s.playerIsPlayingAd||!s.videoDuration)return;
+  var t=Math.floor(s.videoTime||0),d=Math.floor(s.videoDuration);
+  summary(s);
+  if(!started&&!s.playerIsPlaying)return;
+  if(resume>4){
+   if(resume>=d-10){if(!t)return;resume=0;}
+   else if(tries&&t>=resume-2&&t<=resume+20){
+    emit('info','Resumed at '+clock(t));resume=0;
+   }else{
+    if(!s.playerIsPlaying)return;
+    if(tries&&++seekTick<4)return;
+    if(tries>=3){stopped=true;fail({code:'RESUME_SEEK_FAILED'});return;}
+    var at=resume;tries++;seekTick=0;
+    Promise.resolve().then(function(){return p.seek(at);}).catch(function(){if(resume===at)seekTick=4;});
+    return;
+   }
+  }
   started=true;
-  if(quality!=='default'&&options(s).indexOf(quality)>0)setQ(quality);
-  if(resume>4&&resume<d-10){var at=resume;resume=0;return Promise.resolve(p.seek(at)).then(function(){emit('info','Resumed at '+clock(at));});}
- }
- if(t!==lastTime){lastTime=t;emit('progress',{time:t,duration:d});}
- }).catch(function(){});
+  applyPrefs(s);applyQuality(s);
+  if(t!==lastTime){lastTime=t;emit('progress',{time:t,duration:d});}
+ }).catch(function(){}).then(function(){if(ticket===reading)polling=false;});
 }
 function clock(t){return Math.floor(t/60)+':'+('0'+Math.floor(t%60)).slice(-2);}
 window.addEventListener('message',function(e){
  if(e.source!==parent||!p||!e.data)return;
  if(e.data.action){command(e.data);return;}
  var k=e.data.key;
- if(e.data.init&&!configured){prefs=e.data.prefs||{};resume=Number(e.data.resume)||0;quality=String(e.data.quality||'default');configured=true;sample();return;}
+ if(e.data.init&&!configured){prefs=e.data.prefs||{};resume=Number(e.data.resume)||0;wanted=String(e.data.quality||'default');configured=true;sample();return;}
  if(typeof k!=='number')return;
  p.getState().then(function(s){
  var t=s.videoTime||0,d=s.videoDuration||0;
  if(k===38){
   var list=options(s);if(list.length<2)return emit('info',clock(t)+' / '+clock(d)+' · Quality Auto only');
-  return setQ(list[(list.indexOf(quality)+1)%list.length]);}
+  return setQ(list[(list.indexOf(quality)+1)%list.length],true);}
  if(k===40)return emit('info',clock(t)+' / '+clock(d)+' · '+(s.videoQuality||'Auto'));
  if(k===37||k===39||k===412||k===417){
  t=Math.max(0,Math.min(d||Infinity,t+((k===37||k===412)?-10:10)));
- emit('info',clock(t));return p.seek(t);}
+ resume=0;emit('info',clock(t));return p.seek(t);}
  if([13,19,415,10252].indexOf(k)<0)return;
  var pause=k===19||(k!==415&&s.playerIsPlaying);
  emit('info',pause?'Paused':'Play');return pause?p.pause():p.play();
@@ -102,10 +145,13 @@ script.onload=function(){
  try{dailymotion.createPlayer('film',{video:id,referrerPolicy:'strict-origin-when-cross-origin',params:{autostart:'on'}}).then(function(player){
  p=player;
  if(p.on&&dailymotion.events){
- p.on(dailymotion.events.PLAYER_ERROR,fail);
- p.on(dailymotion.events.VIDEO_END,function(){if(!ended){ended=true;emit('end',id);}});
+ p.on(dailymotion.events.PLAYER_ERROR,function(e){if(!ended&&!stopped){stopped=true;fail(e);}});
+ ['VIDEO_START','VIDEO_QUALITYCHANGE','VIDEO_SEEKEND'].forEach(function(k){
+  if(dailymotion.events[k])p.on(dailymotion.events[k],sample);
+ });
+ p.on(dailymotion.events.VIDEO_END,function(){if(!ended&&!stopped){ended=true;emit('end',id);}});
  }
- emit('ready',id);emit('v8',id);emit('v9',id);setInterval(sample,2000);
+ emit('ready',id);emit('v8',id);emit('v9',id);setInterval(sample,1000);
  }).catch(fail);}catch(e){fail(e);}
 };
 document.head.appendChild(script);

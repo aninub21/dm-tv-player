@@ -1,11 +1,10 @@
-## DM-tv for Samsung Tizen
+## DM-tv v23 for Samsung Tizen
 
-- Sort videos, series, episodes, saved titles and viewing history independently.
-- Keep verified channels first while sorting search results.
-- Set playback countdown, picture fit, preferred captions, keyboard and scanning preferences.
+- Refresh the open Quality menu as the player reports more resolutions. Apply the preferred quality when it becomes available, even after startup.
+- Add 1440p and 2160p preferences. Playback stats use the reported stream quality when available.
+- Select **Quality → Reload qualities** to reopen the video at the current position if the list stays incomplete.
+- Wait for a resume seek to land before changing quality or writing progress. Retry failed seeks and allow one recovery on Auto for selected network or resume errors without overwriting the saved quality.
 
-## Install
+Use GitHub Pages as the player host for these changes. Resolution availability depends on the video, provider and device. Download the unsigned WGT and sign with the same Samsung author profile for an update. The ZIP includes the app source and tests.
 
-Download the unsigned WGT and sign it using your Samsung TV profile. For updates, use the same author certificate as before. The DM-tv ZIP includes the WGT and project files. SHA256SUMS.txt covers both downloads.
-
-Tested with simulations. Physical Samsung TV playback has not been verified for this build.
+Tested with simulated player and remote events. No physical TV playback test.

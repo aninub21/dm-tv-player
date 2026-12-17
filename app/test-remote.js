@@ -27,15 +27,26 @@ await new Promise(r=>setTimeout(r,950));assert.equal(document.activeElement.chil
  const origin='https://aninub21.github.io';
  function active(){return els.stage.children.at(-1).children[0]}
  function msg(type,value){events.message({origin,source:active().contentWindow,data:{dm7:type,value}})}
- assert.equal(active().src,origin+'/dm-tv-player/#x1');
+ assert.equal(active().src,origin+'/dm-tv-player/?v=23#x1');
  msg('ready','x1');msg('v8','x1');msg('progress',{time:76,duration:3600});msg('quality','720');
  msg('v9','x1');msg('state9',{speed:1,speeds:[1,1.25],tracks:['en','ur'],time:76,duration:3600});await key(38);assert.equal(els.watch.className,'split');await key(40);await key(40);await key(13);await key(40);await key(13);assert.equal(els.watch.className,'');assert.deepStrictEqual(actions.at(-1),{action:'speed',value:1.25});await key(38);await key(40);await key(39);await key(40);await key(13);assert.deepStrictEqual(actions.at(-1),{action:'cc',value:'en'});
  await key(40);assert.equal(els.controlrow.children[3].className,'active');await key(40);assert.equal(els.hud.className,'suggesting');await key(38);await key(39);await key(39);await key(39);await key(13);assert.equal(els.panel.hidden,false);await key(13);
 for(const code of [13,39,37,415,10009])await key(code);
  assert.deepStrictEqual(calls.map(c=>c[0]),[13,39,37,415]);assert.equal(document.activeElement,tile);
  els.resume.click();els.results.children.at(-1).click();msg('v8','x1');assert.equal(inits.at(-1).resume,76);assert.equal(inits.at(-1).quality,'720');
+ msg('state9',{speeds:[1],qualities:['default','480'],quality:'default',time:0,duration:3600});
+ await key(38);await key(13);await key(40);
+ msg('state9',{speeds:[1],qualities:['default','2160','1080','480'],quality:'default',time:0,duration:3600});
+ await key(13);assert.deepStrictEqual(actions.at(-1),{action:'quality',value:'480'});
+ msg('progress',{time:0,duration:3600});msg('error','STREAMING_MANIFEST_LOAD_ERROR');
+ await new Promise(r=>setTimeout(r,1450));msg('v8','x1');
+ assert.equal(inits.at(-1).resume,76);assert.equal(inits.at(-1).quality,'default');assert.equal(JSON.parse(store.dmQ),'720');
+ msg('progress',{time:78,duration:3600});
+ msg('state9',{speeds:[1],qualities:['default','480'],quality:'default',time:81,duration:3600});
+ await key(38);await key(13);await key(38);await key(13);msg('v8','x1');assert.equal(inits.at(-1).resume,81);assert.equal(inits.at(-1).quality,'720');
+ console.log('Live quality menu, one Auto recovery and reload position passed');
  msg('end','x1');assert(els.message.textContent.includes('Next in 8s'));
- await new Promise(r=>setTimeout(r,8100));assert.equal(active().src,origin+'/dm-tv-player/#x4');await key(10009);
+ await new Promise(r=>setTimeout(r,8100));assert.equal(active().src,origin+'/dm-tv-player/?v=23#x4');await key(10009);
   els.signin.click();els.pair.click();els.server.value='https://test.example';els.save.click();els.pair.click();assert(!els.qr.hidden);
  await new Promise(r=>setTimeout(r,2800));assert.equal(els.signin.textContent,'Account');els.unlink.click();assert.equal(els.signin.textContent,'Sign in');
  await key(10009);els.settings.parentNode=els.side;els.newsNav.parentNode=els.side;
@@ -62,7 +73,7 @@ for(const code of [13,39,37,415,10009])await key(code);
  events.message({origin:'http://192.168.1.20:8787',source:frame.contentWindow,data:{dm7:'ready'}});
  await key(39);assert.deepStrictEqual(calls.at(-1),[39,'http://192.168.1.20:8787']);
  await key(40);await key(40);await key(10009);events.tizenhwkey({keyName:'back',preventDefault(){}});assert(els.watch.hidden&&els.exit.hidden);assert.equal(document.activeElement,tile);
- els.github.click();tile.click();assert.equal(active().src,'https://aninub21.github.io/dm-tv-player/#x1');
+ els.github.click();tile.click();assert.equal(active().src,'https://aninub21.github.io/dm-tv-player/?v=23#x1');
  await new Promise(r=>setTimeout(r,350));await key(10009);
  tile.focus();events.keydown({keyCode:13,preventDefault(){}});await new Promise(r=>setTimeout(r,730));events.keyup({keyCode:13,preventDefault(){}});
  assert.equal(els.identity.hidden,false);assert.equal(els.heading.textContent,'Latest uploads');

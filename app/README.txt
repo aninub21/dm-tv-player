@@ -1,5 +1,8 @@
-DM-tv 22   /   Samsung Tizen
+DM-tv 23   /   Samsung Tizen
 Unsigned development build. Sign or re-sign the WGT with your TV profile. Use the same author as the previous version for an in-place update. Back up your previous installer. Existing storage is reused if the TV preserves it.
+
+Quality and resume
+Use GitHub Pages for the updated player, or update player.html on the local fallback. The original cloud backup may run older code. Preferred quality applies when offered. Playback stats show the reported stream resolution when available. If the list stays incomplete, open playback Settings and choose Quality > Reload qualities. This reloads the player at the current time. Resume retries seek failures before writing progress. Some connection errors trigger one retry with Auto for the current session only.
 
 Sort by and preferences
 From Search, press Right twice for Sort by. Use Up or Down and OK to save an order on this TV. Back cancels. Settings includes Browse order, Channel & series order and Library order. Library order also includes Reset all sort orders. Saved orders do not change the underlying history, watch list or playback queue. Home order changes the main video row. Category and channel uploads request the selected order from Dailymotion. Search sorts the videos loaded so far within each row. Channel matches keep verified accounts first. Series and episode results can move as the channel scan finds more uploads.
@@ -42,7 +45,7 @@ History, My List, preferences and resume positions stay on the device.
 
 GitHub Pages is the default player host. The previous online player is available as a backup. No new login service is included. If the online page is unavailable, the included player.html can be served as in v7 using the phone or laptop host on your trusted local network. Settings > Player host accepts the phone IP. For local Windows hosting use Python 3 and Start-TV.cmd. The optional pairing script requires a separate HTTPS server and authorized credentials. Do not put credentials in the TV package.
 
-V22 verification used simulations. Playback depends on provider availability and TV support. No physical Samsung TV test.
+V23 verification used simulations. Playback depends on provider availability and TV support. No physical Samsung TV test.
 Developer checks run from this folder with Node (test-remote.js and test-player.js) and Python with reportlab (test_pair.py). These use mock API and player responses.
 
 Live search and channels
